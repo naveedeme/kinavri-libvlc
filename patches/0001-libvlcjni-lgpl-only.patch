@@ -1,0 +1,106 @@
+diff --git a/buildsystem/compile-libvlc.sh b/buildsystem/compile-libvlc.sh
+index 84630d8..3740966 100755
+--- a/buildsystem/compile-libvlc.sh
++++ b/buildsystem/compile-libvlc.sh
+@@ -122,11 +122,8 @@ if [ "${HAVE_64}" = 1 ]; then
+     fi
+     ANDROID_API=21
+ else
+-    if [ "$REL" != 21 ]; then
+-        echo "NDK v21 needed for 32-bit, got $REL cf. https://developer.android.com/ndk/downloads/"
+-        exit 1
+-    fi
+-    ANDROID_API=17
++    # fseeko/ftello with 64-bit offsets need API 24 on 32-bit ABIs. The app itself needs API 29.
++    ANDROID_API=24
+ fi
+ 
+ ############
+@@ -293,11 +290,11 @@ VLC_CONTRIB_ARGS="\
+     --disable-dca \
+     --disable-goom \
+     --disable-chromaprint \
+-    --enable-lua \
++    --disable-lua \
+     --disable-schroedinger \
+     --disable-sdl \
+     --disable-SDL_image \
+-    --enable-zvbi \
++    --disable-zvbi \
+     --disable-kate \
+     --disable-caca \
+     --disable-mpcdec \
+@@ -340,7 +337,7 @@ VLC_CONTRIB_ARGS="\
+ VLC_CONFIGURE_ARGS="\
+     --with-pic \
+     --disable-nls \
+-    --enable-realrtsp \
++    --disable-realrtsp \
+     --enable-avformat \
+     --enable-swscale \
+     --enable-avcodec \
+@@ -353,7 +350,7 @@ VLC_CONFIGURE_ARGS="\
+     --disable-update-check \
+     --disable-vlm \
+     --disable-dbus \
+-    --enable-lua \
++    --disable-lua \
+     --disable-vcd \
+     --disable-v4l2 \
+     --enable-bluray \
+@@ -369,7 +366,7 @@ VLC_CONFIGURE_ARGS="\
+     --enable-mpg123 \
+     --disable-dca \
+     --disable-sdl-image \
+-    --enable-zvbi \
++    --disable-zvbi \
+     --disable-fluidsynth \
+     --enable-fluidlite \
+     --disable-jack \
+@@ -452,6 +449,22 @@ VLC_MODULE_BLACKLIST="
+     aout_file
+     yuv
+     .dummy
++    access_realrtsp
++    dolby_surround_decoder
++    dummy
++    file_logger
++    glspectrum
++    headphone_channel_mixer
++    hqdn3d
++    lua
++    mono
++    mpc
++    rotate
++    stream_out_rtp
++    syslog
++    vod_rtsp
++    wma_fixed
++    stream_out_cycle
+ "
+ 
+ ###########################
+@@ -507,8 +520,8 @@ fi
+ case $AVLC_CONTRIB_LICENSE in
+     l)
+         # LGPL v3 + ad-clauses
+-        VLC_CONTRIB_ARGS="$VLC_CONTRIB_ARGS --disable-gpl --enable-ad-clauses"
+-        VLC_CONFIGURE_ARGS="$VLC_CONFIGURE_ARGS --enable-live555"
++        VLC_CONTRIB_ARGS="$VLC_CONTRIB_ARGS --disable-gpl --enable-ad-clauses --disable-lame --disable-twolame --disable-dvdcss --disable-dvdread --disable-dvdnav --disable-postproc --disable-x262 --disable-x264 --disable-x26410b"
++        VLC_CONFIGURE_ARGS="$VLC_CONFIGURE_ARGS --enable-live555 --disable-twolame --disable-dvdread --disable-dvdnav --disable-postproc --disable-x262 --disable-x264 --disable-x26410b --disable-x265 --disable-a52 --disable-libmpeg2 --disable-aribsub --disable-ncurses --disable-lirc --disable-avahi"
+     ;;
+     a)
+         # LGPL v2.1 + ad-clauses
+diff --git a/libvlc/jni/Android.mk b/libvlc/jni/Android.mk
+index bcabc48..ec30d13 100644
+--- a/libvlc/jni/Android.mk
++++ b/libvlc/jni/Android.mk
+@@ -38,7 +38,7 @@ LOCAL_LDLIBS := \
+     -Wl,-Bsymbolic
+ LOCAL_CXXFLAGS := -std=c++11
+ LOCAL_LDFLAGS += "-Wl,-z,max-page-size=16384"
+-LOCAL_LDFLAGS += "-Wl,--gc-sections"
++LOCAL_LDFLAGS += "-Wl,--gc-sections" "-Wl,-Map=$(VLC_BUILD_DIR)/libvlc.map"
+ # This duplicates the libvlc* link flags, but it propagates the dependency
+ # on the native build which is what we want overall
+ LOCAL_STATIC_LIBRARIES := libvlccore libvlccompat libvlc-native
